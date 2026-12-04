@@ -1,0 +1,22 @@
+[
+  { "id": "OUSIF-NEG-001", "input": "missing envelope fields", "expected": "MISSING_ENVELOPE_FIELDS" },
+  { "id": "OUSIF-NEG-002", "input": "expired envelope", "expected": "MESSAGE_EXPIRED" },
+  { "id": "OUSIF-NEG-003", "input": "invalid tenant", "expected": "INVALID_TENANT" },
+  { "id": "OUSIF-NEG-004", "input": "unregistered device", "expected": "DEVICE_NOT_FOUND" },
+  { "id": "OUSIF-NEG-005", "input": "live device in public demo", "expected": "LIVE_DEVICE_DISABLED" },
+  { "id": "OUSIF-NEG-006", "input": "legacy D1 data level", "expected": "INVALID_DATA_LEVEL" },
+  { "id": "OUSIF-NEG-007", "input": "control without lease", "expected": "VALID_LEASE_REQUIRED" },
+  { "id": "OUSIF-NEG-008", "input": "active lease held by another owner", "expected": "LEASE_HELD_BY_OTHER" },
+  { "id": "OUSIF-NEG-009", "input": "conflicting idempotent retry", "expected": "CONFLICTING_RETRY" },
+  { "id": "OUSIF-NEG-010", "input": "expired command", "expected": "COMMAND_EXPIRED" },
+  { "id": "OUSIF-NEG-011", "input": "unsupported adapter action", "expected": "ACTION_NOT_SUPPORTED" },
+  { "id": "OUSIF-NEG-012", "input": "terminal-state mutation", "expected": "TASK_ALREADY_TERMINAL" },
+  { "id": "OUSIF-NEG-013", "input": "invalid result state", "expected": "INVALID_TASK_STATE" },
+  { "id": "OUSIF-NEG-014", "input": "unknown DJI topic", "expected": "unsupported" },
+  { "id": "OUSIF-NEG-015", "input": "DJI result=0 treated as final", "expected": "must-not-happen" },
+  { "id": "OUSIF-NEG-016", "input": "delivery handoff without order_ref", "expected": "invalid" },
+  { "id": "OUSIF-NEG-017", "input": "delivery handoff without segment_id", "expected": "invalid" },
+  { "id": "OUSIF-NEG-018", "input": "unknown ROS or AimDK fields", "expected": "invalid" },
+  { "id": "OUSIF-NEG-019", "input": "vendor method invented by robot adapter", "expected": "must-not-happen" },
+  { "id": "OUSIF-NEG-020", "input": "UNKNOWN result automatically retried", "expected": "must-not-happen" }
+]

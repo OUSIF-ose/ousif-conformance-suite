@@ -1,0 +1,8 @@
+{
+  "name": "@ousif/conformance-suite",
+  "version": "0.7.0-draft.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node run-all.mjs" },
+  "license": "Apache-2.0"
+}

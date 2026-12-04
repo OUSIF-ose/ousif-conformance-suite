@@ -1,50 +1,33 @@
-# ousif-conformance-suite
+# OUSIF Conformance Suite
 
-> OUSIF 一致性测试套件：协议映射、消息契约与回执链路的可重复验证。
+> 面向 OUSIF 契约、连接器与适配器的可重复软件一致性测试。通过本套件不等于正式认证、厂商兼容或实机安全验收。
 
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+## 当前范围
 
-## 关于 OUSIF
+- `ousif-connector-core`：24 项测试，覆盖信封、设备、遥测去重、租约代次、幂等、两阶段终态、UNKNOWN、场景与适配器边界。
+- `ousif-adapter-dji`：4 项测试，覆盖 OSD、厂商受理与终态分离、未知 Topic、非实机映射预览。
+- `ousif-adapter-ugv`：3 项测试，覆盖配送交接、缺失字段和不虚构厂商报文。
+- `ousif-adapter-robot`：3 项测试，覆盖任务状态、未知字段和无低层控制方法。
+- `cases/negative-smoke.json`：首批 20 条负向测试目录，与自动化用例逐项扩展；不是规划中的 200 条完整负向库。
 
-OUSIF 用适配器把厂商私有协议翻译为统一开放标准，让设备一次接入、全域互联，平台一次开发、多品牌即插即用。
+## 运行
 
-- GitHub: https://github.com/OUSIF-ose ｜ Gitee: https://gitee.com/ousif
-- 运行参考站点：https://152.136.39.242/ousif/
-- 交流与调研演示：http://43.136.64.97/
+将本仓库与上述四个仓库放在同一父目录：
 
-## 本仓库定位
+```bash
+npm test
+```
 
-| 项目 | 内容 |
-|---|---|
-| 层级 | 一致性测试 / 认证基础 |
-| 责任 SIG | Protocol SIG / Adapter SIG |
-| 许可 | Apache-2.0 |
-| 成熟度 | 软件联调可验证；实机与生产验证待完成 |
+运行器逐个执行各仓库自己的 `npm test`，任一失败即停止并返回非零退出码。控制台的 lint、生产构建和浏览器验收另由 `ousif-console` 执行。
 
-## 站点能力交付口径
+## 证据分级
 
-站点系统设置页将能力分为三档：已实现（ready）、待验证（pending）、后续建设（planned）。
+- `DECLARED`：实现方声明，尚未验证。
+- `SIMULATED`：模拟器或公开样例通过。
+- `VENDOR_ACCEPTED`：厂商服务受理，不是动作完成。
+- `DEVICE_VERIFIED`：指定型号／固件实机报告。
+- `INTEROPERABLE`：至少两种异构实现的端到端交叉验证。
 
-- **已实现**：设备身份与遥测接入、指令幂等与两阶段回执、控制租约与独占预留、时间窗口与结果审计、双向协议转换与设备版本绑定、MQTT 5.0 接入桥、批量转换测试与历史回归。
-- **待验证**：厂商实机与生产安全验证。
-- **后续建设**：mTLS 设备 PKI、集群高可用与万级压测。
+当前公开代码仅支持前三级中的软件证据，不自动产生后两级。PICS／PIXIT、签名测试报告、完整负向集和 OUSIF-CERT 运营流程仍需按标准变更与认证规则建设。
 
-## 测试用例要点
-
-- 字段映射：源字段 × 倍率 + 偏移，验证字段类型、必填值与数值范围；样例报文映射通过后才发布新版本。
-- 消息契约：唯一 `message_id`、`boot_id` + 递增 `sequence`、UTC ISO 8601。
-- 指令链路：投递 ≠ 受理 ≠ 完成；`UNKNOWN` 保留资源占用，不自动重发。
-- 租约：旧代次与过期动作必须拒绝，重复投递返回已存结果。
-- 本地急停、避障与联锁独立于中台。
-
-## 边界
-
-通过本套件仅说明软件转换与消息链路符合规范，**不构成 OUSIF 正式认证**，也不代表任何厂商型号兼容。真实设备需登记接口、固件、能力及安全验证证据并完成现场验证。
-
-## 参与共建
-
-协议变更需在本仓库补充用例；CLA/DCO 双轨。工具包：https://github.com/OUSIF-ose/ousif-cli/releases/download/adapter-kit-v0.6.0/ousif-adapter-kit.zip 。GitHub/Gitee 通过镜像工作流对齐。
-
-## 许可
-
-Apache-2.0，见 [LICENSE](LICENSE)。
+许可：Apache-2.0。GitHub：[OUSIF-ose](https://github.com/OUSIF-ose)；Gitee：[ousif](https://gitee.com/ousif)。
