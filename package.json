@@ -1,6 +1,6 @@
 {
   "name": "@ousif/conformance-suite",
-  "version": "0.7.0-draft.0",
+  "version": "0.7.0-draft.1",
   "private": true,
   "type": "module",
   "scripts": { "test": "node run-all.mjs" },
