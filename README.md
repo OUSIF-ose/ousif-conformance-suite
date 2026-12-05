@@ -31,3 +31,20 @@ npm test
 当前公开代码仅支持前三级中的软件证据，不自动产生后两级。PICS／PIXIT、签名测试报告、完整负向集和 OUSIF-CERT 运营流程仍需按标准变更与认证规则建设。
 
 许可：Apache-2.0。GitHub：[OUSIF-ose](https://github.com/OUSIF-ose)；Gitee：[ousif](https://gitee.com/ousif)。
+
+<!-- OUSIF-ENGLISH-SECTION -->
+## English
+
+> English companion for international contributors. The Chinese text above is the working source of truth; this section is maintained in sync with it.
+
+**Scope:** Repeatable software conformance tests for OUSIF contracts, connector and adapters. Passing this suite is not formal certification, vendor compatibility or live-device safety acceptance.
+
+**Coverage:** `ousif-connector-core` 37 tests (envelope, devices, telemetry de-dup, lease generations, idempotency, two-phase terminal states, UNKNOWN, S1–S4, D1 teleop, timeouts, dual-robot fence/cue, D1/X2 HTTP end-to-end); `ousif-adapter-dji` 4 tests; `ousif-adapter-ugv` 3 tests; `ousif-adapter-robot` 20 tests; `cases/negative-smoke.json` contains the first 20 negative-test entries (not the planned 200-case library).
+**Run:** place this repository beside the four repositories above and run `npm test`. The runner executes each repository's own test suite and stops on the first failure; console lint/build/browser checks are handled by `ousif-console`.
+**Evidence levels:** `DECLARED`, `SIMULATED`, `VENDOR_ACCEPTED`, `DEVICE_VERIFIED`, `INTEROPERABLE`. Current public code supports only the first three (software evidence); the last two require physical reports and cross-implementation testing.
+
+**Contributing:** Issues and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/OUSIF-ose/.github/blob/main/CONTRIBUTING.md) and [ousif-docs/COMMUNITY.md](https://github.com/OUSIF-ose/ousif-docs/blob/main/COMMUNITY.md). Please label evidence as *implemented*, *simulated*, *pending integration* or *planned*; never present plans or simulations as certified results.
+
+**License:** Apache-2.0.
+
+**Mirrors:** [GitHub OUSIF-ose](https://github.com/OUSIF-ose) (international primary) | [Gitee ousif](https://gitee.com/ousif) (China mirror).
