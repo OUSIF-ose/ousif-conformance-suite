@@ -4,10 +4,10 @@
 
 ## 当前范围
 
-- `ousif-connector-core`：35 项测试，覆盖信封、设备、遥测去重、租约代次、幂等、两阶段终态、UNKNOWN、场景、D1 远遥会话、超时释放和 D1／X2 示例 HTTP 端到端。
+- `ousif-connector-core`：37 项测试，覆盖信封、设备、遥测去重、租约代次、幂等、两阶段终态、UNKNOWN、S1–S4 场景、D1 远遥会话、超时释放、双机围栏／cue 编排和 D1／X2 示例 HTTP 端到端。
 - `ousif-adapter-dji`：4 项测试，覆盖 OSD、厂商受理与终态分离、未知 Topic、非实机映射预览。
 - `ousif-adapter-ugv`：3 项测试，覆盖配送交接、缺失字段和不虚构厂商报文。
-- `ousif-adapter-robot`：16 项测试，覆盖 D1 HighLevel 限速与状态、X2 低频导览／讲解、运动字段拒绝、软件停止边界和无虚构厂商方法。
+- `ousif-adapter-robot`：20 项测试，覆盖 D1 HighLevel 限速与状态、五类模拟表演、X2 低频导览／讲解、场地探查、语音／姿势 cue、运动字段拒绝、软件停止边界和无虚构厂商方法。
 - `cases/negative-smoke.json`：首批 20 条负向测试目录，与自动化用例逐项扩展；不是规划中的 200 条完整负向库。
 
 ## 运行
