@@ -6,14 +6,14 @@
 
 ## Current coverage
 
-- `ousif-connector-core`: 59 tests covering the envelope, devices, telemetry de-duplication, lease generations, idempotency, two-phase terminal states, UNKNOWN, S1–S4 scenarios, D1 teleoperation sessions, timeout release, dual-robot fence/cue orchestration, D1/X2 HTTP end-to-end examples and 22 CR-012 reference-mapping tests.
+- `ousif-connector-core`: 68 tests covering the envelope, devices, telemetry de-duplication, lease generations, idempotency, two-phase terminal states, UNKNOWN, S1–S4 scenarios, D1 teleoperation sessions, timeout release, dual-robot fence/cue orchestration, D1/X2 HTTP end-to-end examples, 22 CR-012 reference-mapping tests and 9 CR-014 tests for Device Profiles, dynamic parameters, online / offline behavior, blocking, collaboration and persistence.
 - `ousif-adapter-dji`: 4 tests covering OSD, separation of vendor acceptance from terminal states, unknown topics and non-live mapping previews.
 - `ousif-adapter-ugv`: 3 tests covering delivery handoff, missing-field rejection and avoidance of fabricated vendor messages.
 - `ousif-adapter-robot`: 20 tests covering D1 HighLevel speed limits and state, five simulated performance actions, X2 low-frequency guide/narration, site inspection, speech/pose cues, motion-field rejection, software-stop boundaries and avoidance of fabricated vendor methods.
 - `test/cr012-topic-migration.test.js`: 25 CR-012 contract-level tests that directly consume the mapping, five complete messages and 23 positive / negative cases from `ousif-protocol-spec`, with additional channel-coverage, determinism and source-immutability checks.
 - `cases/negative-smoke.json`: the first 20 negative-test entries, expanded incrementally with automated cases; this is not the planned 200-case negative-test library.
 
-The complete regression run contains **111 tests**: core 59 + DJI 4 + delivery 3 + robot 20 + CR-012 contract-level 25. CR-012 demonstrates pure mapping and rejection behavior only. It does not mean that online topics have switched, control publication has been approved or live-device interoperability has passed.
+The complete regression run contains **120 tests**: core 68 + DJI 4 + delivery 3 + robot 20 + CR-012 contract-level 25. CR-012 demonstrates pure mapping and rejection behavior; CR-014 demonstrates simulated onboarding and evidence chains. Neither means that online topics have switched, control publication has been approved or live-device interoperability has passed.
 
 ## Run
 
