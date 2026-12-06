@@ -8,7 +8,7 @@ const failures = [];
 const check = (condition, message) => { if (!condition) failures.push(message); };
 const zh = read('README.md');
 const en = read('README.en.md');
-const shared = ['37', '4', '3', '20', '200', 'cases/negative-smoke.json', 'DECLARED', 'SIMULATED', 'VENDOR_ACCEPTED', 'DEVICE_VERIFIED', 'INTEROPERABLE', 'PICS', 'PIXIT', 'OUSIF-CERT', 'npm test'];
+const shared = ['59', '4', '3', '20', '22', '25', '111', '200', 'CR-012', 'test/cr012-topic-migration.test.js', 'ousif-protocol-spec', 'cases/negative-smoke.json', 'DECLARED', 'SIMULATED', 'VENDOR_ACCEPTED', 'DEVICE_VERIFIED', 'INTEROPERABLE', 'PICS', 'PIXIT', 'OUSIF-CERT', 'npm test'];
 for (const token of shared) {
   check(zh.includes(token), `README.md: shared token missing: ${token}`);
   check(en.includes(token), `README.en.md: shared token missing: ${token}`);

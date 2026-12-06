@@ -6,21 +6,24 @@
 
 ## Current coverage
 
-- `ousif-connector-core`: 37 tests covering the envelope, devices, telemetry de-duplication, lease generations, idempotency, two-phase terminal states, UNKNOWN, S1–S4 scenarios, D1 teleoperation sessions, timeout release, dual-robot fence/cue orchestration and D1/X2 HTTP end-to-end examples.
+- `ousif-connector-core`: 59 tests covering the envelope, devices, telemetry de-duplication, lease generations, idempotency, two-phase terminal states, UNKNOWN, S1–S4 scenarios, D1 teleoperation sessions, timeout release, dual-robot fence/cue orchestration, D1/X2 HTTP end-to-end examples and 22 CR-012 reference-mapping tests.
 - `ousif-adapter-dji`: 4 tests covering OSD, separation of vendor acceptance from terminal states, unknown topics and non-live mapping previews.
 - `ousif-adapter-ugv`: 3 tests covering delivery handoff, missing-field rejection and avoidance of fabricated vendor messages.
 - `ousif-adapter-robot`: 20 tests covering D1 HighLevel speed limits and state, five simulated performance actions, X2 low-frequency guide/narration, site inspection, speech/pose cues, motion-field rejection, software-stop boundaries and avoidance of fabricated vendor methods.
+- `test/cr012-topic-migration.test.js`: 25 CR-012 contract-level tests that directly consume the mapping, five complete messages and 23 positive / negative cases from `ousif-protocol-spec`, with additional channel-coverage, determinism and source-immutability checks.
 - `cases/negative-smoke.json`: the first 20 negative-test entries, expanded incrementally with automated cases; this is not the planned 200-case negative-test library.
+
+The complete regression run contains **111 tests**: core 59 + DJI 4 + delivery 3 + robot 20 + CR-012 contract-level 25. CR-012 demonstrates pure mapping and rejection behavior only. It does not mean that online topics have switched, control publication has been approved or live-device interoperability has passed.
 
 ## Run
 
-Place this repository beside the four repositories above, then run:
+Place this repository beside the four code repositories above and `ousif-protocol-spec`, then run:
 
 ```bash
 npm test
 ```
 
-The runner executes each repository's own `npm test` and stops with a non-zero exit code on the first failure. Console lint, production build and browser acceptance are handled separately by `ousif-console`. The final step also checks this Chinese-English README pair for reciprocal links, shared identifiers and evidence semantics.
+The suite first runs its CR-012 contract-level cases, then the runner executes each code repository's own `npm test` and stops with a non-zero exit code on the first failure. Console lint, production build and browser acceptance are handled separately by `ousif-console`. The final step also checks this Chinese-English README pair for reciprocal links, shared identifiers and evidence semantics.
 
 ## Evidence levels
 
