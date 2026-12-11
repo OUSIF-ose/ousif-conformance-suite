@@ -1,29 +1,44 @@
 # OUSIF Conformance Suite
 
-> Repeatable software conformance tests for OUSIF contracts, the connector and adapters. Passing this suite does not constitute formal certification, vendor compatibility or live-device safety acceptance.
+> Black-box conformance tests that check a running OUSIF implementation against a specification version. Passing this suite does not constitute formal certification, vendor compatibility or live-device safety acceptance.
 >
 > This is the full English translation of [`README.md`](README.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.
 
 ## Current coverage
 
-- `ousif-connector-core`: 68 tests covering the envelope, devices, telemetry de-duplication, lease generations, idempotency, two-phase terminal states, UNKNOWN, S1–S4 scenarios, D1 teleoperation sessions, timeout release, dual-robot fence/cue orchestration, D1/X2 HTTP end-to-end examples, 22 CR-012 reference-mapping tests and 9 CR-014 tests for Device Profiles, dynamic parameters, online / offline behavior, blocking, collaboration and persistence.
-- `ousif-adapter-dji`: 4 tests covering OSD, separation of vendor acceptance from terminal states, unknown topics and non-live mapping previews.
-- `ousif-adapter-ugv`: 3 tests covering delivery handoff, missing-field rejection and avoidance of fabricated vendor messages.
-- `ousif-adapter-robot`: 20 tests covering D1 HighLevel speed limits and state, five simulated performance actions, X2 low-frequency guide/narration, site inspection, speech/pose cues, motion-field rejection, software-stop boundaries and avoidance of fabricated vendor methods.
-- `test/cr012-topic-migration.test.js`: 25 CR-012 contract-level tests that directly consume the mapping, five complete messages and 23 positive / negative cases from `ousif-protocol-spec`, with additional channel-coverage, determinism and source-immutability checks.
-- `cases/negative-smoke.json`: the first 20 negative-test entries, expanded incrementally with automated cases; this is not the planned 200-case negative-test library.
+Suite `0.9.0-draft.0` corresponds to `v0.9.0-draft.0` of the `ousif-protocol-spec` specification. It tests a running implementation only through the northbound HTTP API and never reads or imports an implementation's source code.
 
-The complete regression run contains **120 tests**: core 68 + DJI 4 + delivery 3 + robot 20 + CR-012 contract-level 25. CR-012 demonstrates pure mapping and rejection behavior; CR-014 demonstrates simulated onboarding and evidence chains. Neither means that online topics have switched, control publication has been approved or live-device interoperability has passed.
+- Five API smoke cases, `OUSIF-API-001` to `OUSIF-API-005`: health check, system information, the error envelope for an unknown API path, the adapter catalogue and registration of a simulated device.
+- The 20 negative cases `OUSIF-NEG-001` to `OUSIF-NEG-020` from `cases/negative-smoke.json`. 18 of them run automatically over HTTP. `OUSIF-NEG-001` and `OUSIF-NEG-002` validate southbound message envelopes, which the northbound API does not accept, so they are reported as `NOT_APPLICABLE` until a southbound transport profile is specified. Cases for the DJI, delivery and robot adapters run only when the implementation provides that adapter; otherwise they are reported as `NOT_RUN`.
+
+Every request is judged against the specification: the status code must be one the specification declares for the operation, and the body must match the specification's schema. A 4xx status that the specification does not declare, but whose body matches the error schema, is recorded as a specification gap that calls for a revision of the specification; it does not fail the case. The classification of rejected vendor messages (`unsupported` or `invalid`) is observed in the audit records.
 
 ## Run
 
-Place this repository beside `ousif-connector-core` and `ousif-protocol-spec`. `ousif-connector-core` now holds the core, the risk library and the three adapters as npm workspaces; the older layout with four code repositories is still recognized. Then run:
+Start the implementation under test, then run:
 
 ```bash
-npm test
+npm ci
+node run-all.mjs --target http://127.0.0.1:8080
 ```
 
-The suite first runs its CR-012 contract-level cases, then the runner executes `npm ci` and `npm test` in `ousif-connector-core` (or each of the four code repositories' own `npm test` in the older layout) and stops with a non-zero exit code on the first failure. Console lint, production build and browser acceptance run in the CI of `ousif-connector-core`. The final step also checks this Chinese-English README pair for reciprocal links, shared identifiers and evidence semantics.
+Run it only against simulation environments, never against production: the cases create a test tenant and register devices, acquire leases and dispatch tasks in it. Optional arguments:
+
+- `--api-key`: use when the implementation requires `X-API-Key`.
+- `--fixture-tenant`: the fixture tenant, `demo` by default.
+- `--report-dir`: the report directory, `reports` by default.
+- `--only OUSIF-NEG-003,OUSIF-NEG-004`: run only the listed cases.
+- `--strict`: count `NOT_RUN` as a failure.
+
+All test data is created in a test tenant that is new for each run, through interfaces the specification defines. Only `OUSIF-NEG-007` (a control action without a lease) needs the implementation to provide, in the fixture tenant, a simulated device that has reached `OPERATION_READY`; the reference implementation's `demo` tenant includes such devices.
+
+The report is written to `reports/conformance-report.json` and `reports/conformance-report.md`. It records the suite version, the specification version, the implementation version, the result of every case (`PASS`, `FAIL`, `NOT_APPLICABLE`, `NOT_RUN` or `ERROR`), the request evidence and the specification gaps. The exit code is non-zero when any case is `FAIL` or `ERROR`.
+
+`npm test` runs the suite's self-tests, which use a mock implementation to confirm that the judging logic tells conforming from non-conforming behavior, and checks this Chinese-English README pair. CI also builds the image of the reference implementation `ousif-connector-core`, runs every case against it and keeps the report.
+
+## Versions
+
+The suite version matches the specification version it tests, and `package.json` pins `ousif-protocol-spec` to that tag. If the installed specification version does not match the suite, the run stops with an error. When the specification releases a new version, the suite releases a matching version.
 
 ## Evidence levels
 
@@ -33,6 +48,6 @@ The suite first runs its CR-012 contract-level cases, then the runner executes `
 - `DEVICE_VERIFIED`: an on-device report for a specified model and firmware version.
 - `INTEROPERABLE`: end-to-end cross-validation using at least two heterogeneous implementations.
 
-The current public code supports only software evidence in the first three levels; it does not automatically produce the latter two. PICS / PIXIT, signed test reports, the complete negative-test set and the OUSIF-CERT operating process must still be developed through the standards-change and certification rules.
+This suite produces only `SIMULATED` software evidence and never produces the higher levels automatically. PICS / PIXIT, signed test reports, the complete negative-test set and the OUSIF-CERT operating process must still be developed through the standards-change and certification rules.
 
 License: Apache-2.0. Primary site: [OUSIF-ose on GitHub](https://github.com/OUSIF-ose); domestic mirror: [ousif on Gitee](https://gitee.com/ousif).

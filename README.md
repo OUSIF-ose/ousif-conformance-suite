@@ -1,27 +1,42 @@
 # OUSIF Conformance Suite
 
-> 面向 OUSIF 契约、连接器与适配器的可重复软件一致性测试。通过本套件不等于正式认证、厂商兼容或实机安全验收。
+> 按规范版本对运行中的 OUSIF 实现做黑盒一致性测试。通过本套件不等于正式认证、厂商兼容或实机安全验收。
 
 ## 当前范围
 
-- `ousif-connector-core`：68 项测试，覆盖信封、设备、遥测去重、租约代次、幂等、两阶段终态、UNKNOWN、S1–S4 场景、D1 远遥会话、超时释放、双机围栏／cue 编排、D1／X2 示例 HTTP 端到端、22 项 CR-012 参考映射测试，以及 9 项 CR-014 设备 Profile、动态参数、线上／离线、阻断、协同和持久化测试。
-- `ousif-adapter-dji`：4 项测试，覆盖 OSD、厂商受理与终态分离、未知 Topic、非实机映射预览。
-- `ousif-adapter-ugv`：3 项测试，覆盖配送交接、缺失字段和不虚构厂商报文。
-- `ousif-adapter-robot`：20 项测试，覆盖 D1 HighLevel 限速与状态、五类模拟表演、X2 低频导览／讲解、场地探查、语音／姿势 cue、运动字段拒绝、软件停止边界和无虚构厂商方法。
-- `test/cr012-topic-migration.test.js`：25 项 CR-012 契约级测试，直接读取 `ousif-protocol-spec` 的映射、5 份完整报文和 23 个正负向场景，并检查通道覆盖、确定性和原报文不变性。
-- `cases/negative-smoke.json`：首批 20 条负向测试目录，与自动化用例逐项扩展；不是规划中的 200 条完整负向库。
+本套件 `0.9.0-draft.0` 对应规范 `ousif-protocol-spec` 的 `v0.9.0-draft.0`，只通过北向 HTTP 接口测试运行中的实现，不读取、不导入任何实现的源码。
 
-当前完整回归合计 **120 项**：核心 68＋DJI 4＋配送 3＋机器人 20＋CR-012 契约级 25。CR-012 只证明纯映射与拒绝行为，CR-014 只证明模拟接入和证据链；二者均不表示在线 Topic 已切换、控制发布已获批准或实机互操作已通过。
+- 5 条接口冒烟用例 `OUSIF-API-001`～`OUSIF-API-005`：健康检查、系统信息、未知接口的错误信封、适配器目录、注册模拟设备。
+- `cases/negative-smoke.json` 的 20 条负向用例 `OUSIF-NEG-001`～`OUSIF-NEG-020`。其中 18 条通过 HTTP 自动执行；`OUSIF-NEG-001`、`OUSIF-NEG-002` 是南向消息信封校验，北向接口不接收信封，结果记为 `NOT_APPLICABLE`，待南向传输配置文件确定后再测。DJI、配送和机器人适配器相关用例只在被测实现提供对应适配器时运行，否则记为 `NOT_RUN`。
+
+每个请求都按规范判定：状态码须是规范为该操作声明的状态码，响应体须符合规范的 Schema。规范没有声明、但响应体符合错误 Schema 的 4xx 状态码，记为“规范缺口”，提示修订规范，不判失败。厂商报文被拒绝的分类（`unsupported` 或 `invalid`）从审计记录中观察。
 
 ## 运行
 
-将本仓库与 `ousif-connector-core`、`ousif-protocol-spec` 放在同一父目录。`ousif-connector-core` 已把核心、风险库和三个适配器合并为 npm workspaces；旧布局下的四个代码仓库仍可识别。
+先启动被测实现，然后运行：
 
 ```bash
-npm test
+npm ci
+node run-all.mjs --target http://127.0.0.1:8080
 ```
 
-测试先执行本仓库的 CR-012 契约级用例，再由运行器在 `ousif-connector-core` 中执行 `npm ci` 和 `npm test`（旧布局下逐个执行四个代码仓库的 `npm test`），任一失败即停止并返回非零退出码。控制台的 lint、生产构建和浏览器验收由 `ousif-connector-core` 的 CI 执行。最后还会检查本中英文 README 的双向链接、共享标识符和证据语义。
+只对模拟环境运行，不要对生产环境运行：用例会新建测试租户，并在其中注册设备、申请租约和下发任务。可选参数：
+
+- `--api-key`：被测实现启用 `X-API-Key` 时使用。
+- `--fixture-tenant`：夹具租户，默认 `demo`。
+- `--report-dir`：报告目录，默认 `reports`。
+- `--only OUSIF-NEG-003,OUSIF-NEG-004`：只运行指定用例。
+- `--strict`：把 `NOT_RUN` 也算作失败。
+
+测试数据都在本次运行新建的测试租户里，通过规范定义的接口创建。只有 `OUSIF-NEG-007`（无租约下发控制动作）需要被测实现在夹具租户里提供一台已进入 `OPERATION_READY` 的模拟设备；参考实现的 `demo` 租户自带这类设备。
+
+报告写入 `reports/conformance-report.json` 和 `reports/conformance-report.md`，记录套件版本、规范版本、被测实现版本、每条用例的结果（`PASS`、`FAIL`、`NOT_APPLICABLE`、`NOT_RUN`、`ERROR`）、请求证据和规范缺口。出现 `FAIL` 或 `ERROR` 时退出码非零。
+
+`npm test` 运行套件自测：用一个模拟实现确认判定逻辑能区分合规与不合规，并检查本中英文 README。CI 还会构建参考实现 `ousif-connector-core` 的镜像，对它运行全部用例，并保存报告。
+
+## 版本
+
+套件版本与它测试的规范版本一致，`package.json` 按 tag 固定依赖 `ousif-protocol-spec`；运行时如发现安装的规范版本与套件不符，会直接报错。规范发布新版本时，套件同步发布新版本。
 
 ## 证据分级
 
@@ -31,7 +46,7 @@ npm test
 - `DEVICE_VERIFIED`：指定型号／固件实机报告。
 - `INTEROPERABLE`：至少两种异构实现的端到端交叉验证。
 
-当前公开代码仅支持前三级中的软件证据，不自动产生后两级。PICS／PIXIT、签名测试报告、完整负向集和 OUSIF-CERT 运营流程仍需按标准变更与认证规则建设。
+本套件只产生 `SIMULATED` 级别的软件证据，不自动产生后几级。PICS／PIXIT、签名测试报告、完整负向集和 OUSIF-CERT 运营流程仍需按标准变更与认证规则建设。
 
 许可：Apache-2.0。GitHub：[OUSIF-ose](https://github.com/OUSIF-ose)；Gitee：[ousif](https://gitee.com/ousif)。
 

@@ -1,31 +1,59 @@
-import { spawnSync } from 'node:child_process';
+#!/usr/bin/env node
+// Runs the black-box conformance cases against a running OUSIF implementation and writes a report.
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { loadSpec } from './lib/spec.mjs';
+import { STATUS, buildReport, createClient, newRunId, renderMarkdown, runCases } from './lib/runner.mjs';
+import { northboundCases } from './cases/northbound.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const npmCli = process.env.npm_execpath;
-if (!npmCli) throw new Error('Run this suite through npm test so the npm CLI path is available');
-
-// ousif-connector-core now holds the core, risk library and adapters as npm workspaces.
-// The older layout with separate adapter repositories is still accepted.
-const connector = path.join(root, 'ousif-connector-core');
-const workspaceLayout = fs.existsSync(path.join(connector, 'packages', 'core', 'package.json'));
-const suites = workspaceLayout
-  ? [{ repo: 'ousif-connector-core', steps: [['ci', '--no-audit', '--no-fund'], ['test']] }]
-  : ['ousif-connector-core', 'ousif-adapter-dji', 'ousif-adapter-ugv', 'ousif-adapter-robot'].map((repo) => ({ repo, steps: [['test']] }));
-
-const results = [];
-for (const { repo, steps } of suites) {
-  const cwd = path.join(root, repo);
-  if (!fs.existsSync(path.join(cwd, 'package.json'))) throw new Error(`Missing sibling repository: ${repo}`);
-  let result;
-  for (const step of steps) {
-    result = spawnSync(process.execPath, [npmCli, ...step], { cwd, stdio: 'inherit', shell: false });
-    if (result.status !== 0) break;
-  }
-  results.push({ repo, status: result.status, signal: result.signal, error: result.error?.message });
-  if (result.status !== 0) break;
+const usage = 'Usage: node run-all.mjs --target http://127.0.0.1:8080 [--api-key KEY] [--fixture-tenant demo] [--report-dir reports] [--only ID,ID] [--observe-ms 2000] [--strict]';
+const { values } = parseArgs({
+  options: {
+    target: { type: 'string' }, 'api-key': { type: 'string' }, 'fixture-tenant': { type: 'string' }, 'report-dir': { type: 'string' },
+    only: { type: 'string' }, 'observe-ms': { type: 'string' }, strict: { type: 'boolean' }, help: { type: 'boolean' },
+  },
+});
+const target = values.target || process.env.OUSIF_TARGET_URL;
+if (values.help || !target) {
+  console.error(usage);
+  process.exit(values.help ? 0 : 2);
 }
-console.log(JSON.stringify({ suites: results, passed: results.every((item) => item.status === 0) }, null, 2));
-if (results.some((item) => item.status !== 0)) process.exit(1);
+
+const pkg = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+const spec = loadSpec();
+if (spec.version !== pkg.ousif?.specVersion) {
+  throw new Error(`This suite tests specification ${pkg.ousif?.specVersion}, but ${spec.name} ${spec.version} is installed. Run npm ci.`);
+}
+
+const runId = newRunId();
+const env = {
+  request: createClient({ baseUrl: target, apiKey: values['api-key'] || process.env.OUSIF_API_KEY }),
+  spec, runId, testTenant: `conf-${runId}`, issuer: `conformance-${runId}`,
+  fixtureTenant: values['fixture-tenant'] || process.env.OUSIF_FIXTURE_TENANT || 'demo',
+  observeMs: Number(values['observe-ms'] || 2000), cache: {}, counter: 0, cleanups: [],
+};
+const startedAt = new Date().toISOString();
+try {
+  const health = await env.request('GET', '/healthz');
+  env.implementation = { service: health.json?.service ?? null, version: health.json?.version ?? null };
+} catch (error) {
+  console.error(`Cannot reach ${target}: ${error.message}`);
+  process.exit(2);
+}
+
+const only = values.only ? new Set(values.only.split(',').map((item) => item.trim()).filter(Boolean)) : null;
+const results = await runCases(northboundCases(), env, { only });
+const report = buildReport({ suite: { name: pkg.name, version: pkg.version }, spec, target, env, results, startedAt });
+const dir = path.resolve(values['report-dir'] || 'reports');
+fs.mkdirSync(dir, { recursive: true });
+fs.writeFileSync(path.join(dir, 'conformance-report.json'), `${JSON.stringify(report, null, 2)}\n`);
+fs.writeFileSync(path.join(dir, 'conformance-report.md'), renderMarkdown(report));
+
+const { summary } = report;
+console.log(`${pkg.name} ${pkg.version} against ${target} (${spec.name} ${spec.version})`);
+for (const item of results) console.log(`${item.status.padEnd(14)} ${item.id}  ${item.title}${item.reason ? ` — ${item.reason}` : ''}`);
+console.log(`PASS ${summary.PASS}, FAIL ${summary.FAIL}, NOT_APPLICABLE ${summary.NOT_APPLICABLE}, NOT_RUN ${summary.NOT_RUN}, ERROR ${summary.ERROR}; specification gaps ${summary.specification_gaps}`);
+console.log(`Report: ${path.join(dir, 'conformance-report.json')}`);
+const failed = summary[STATUS.FAIL] + summary[STATUS.ERROR] + (values.strict ? summary[STATUS.NOT_RUN] : 0);
+process.exit(failed ? 1 : 0);
