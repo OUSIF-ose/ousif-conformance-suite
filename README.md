@@ -15,13 +15,13 @@
 
 ## 运行
 
-将本仓库与上述四个代码仓库及 `ousif-protocol-spec` 放在同一父目录：
+将本仓库与 `ousif-connector-core`、`ousif-protocol-spec` 放在同一父目录。`ousif-connector-core` 已把核心、风险库和三个适配器合并为 npm workspaces；旧布局下的四个代码仓库仍可识别。
 
 ```bash
 npm test
 ```
 
-测试先执行本仓库的 CR-012 契约级用例，再由运行器逐个执行其他仓库自己的 `npm test`，任一失败即停止并返回非零退出码。控制台的 lint、生产构建和浏览器验收另由 `ousif-console` 执行。最后还会检查本中英文 README 的双向链接、共享标识符和证据语义。
+测试先执行本仓库的 CR-012 契约级用例，再由运行器在 `ousif-connector-core` 中执行 `npm ci` 和 `npm test`（旧布局下逐个执行四个代码仓库的 `npm test`），任一失败即停止并返回非零退出码。控制台的 lint、生产构建和浏览器验收由 `ousif-connector-core` 的 CI 执行。最后还会检查本中英文 README 的双向链接、共享标识符和证据语义。
 
 ## 证据分级
 

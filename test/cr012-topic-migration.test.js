@@ -2,10 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { mapLegacyTopicToBlueprint } from '../../ousif-connector-core/src/topic-migration.js';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+// ousif-connector-core keeps the core under packages/core; the older single-package layout is still accepted.
+const topicMigration = ['ousif-connector-core/packages/core/src/topic-migration.js', 'ousif-connector-core/src/topic-migration.js']
+  .map((file) => path.join(root, file))
+  .find((file) => fs.existsSync(file));
+if (!topicMigration) throw new Error('ousif-connector-core must be checked out beside this repository');
+const { mapLegacyTopicToBlueprint } = await import(pathToFileURL(topicMigration).href);
 const read = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 const mapping = read('ousif-protocol-spec/mappings/cr012-topic-migration.json');
 const fixtures = read('ousif-protocol-spec/examples/cr012/messages.json');

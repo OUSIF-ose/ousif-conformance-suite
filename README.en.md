@@ -17,13 +17,13 @@ The complete regression run contains **120 tests**: core 68 + DJI 4 + delivery 3
 
 ## Run
 
-Place this repository beside the four code repositories above and `ousif-protocol-spec`, then run:
+Place this repository beside `ousif-connector-core` and `ousif-protocol-spec`. `ousif-connector-core` now holds the core, the risk library and the three adapters as npm workspaces; the older layout with four code repositories is still recognized. Then run:
 
 ```bash
 npm test
 ```
 
-The suite first runs its CR-012 contract-level cases, then the runner executes each code repository's own `npm test` and stops with a non-zero exit code on the first failure. Console lint, production build and browser acceptance are handled separately by `ousif-console`. The final step also checks this Chinese-English README pair for reciprocal links, shared identifiers and evidence semantics.
+The suite first runs its CR-012 contract-level cases, then the runner executes `npm ci` and `npm test` in `ousif-connector-core` (or each of the four code repositories' own `npm test` in the older layout) and stops with a non-zero exit code on the first failure. Console lint, production build and browser acceptance run in the CI of `ousif-connector-core`. The final step also checks this Chinese-English README pair for reciprocal links, shared identifiers and evidence semantics.
 
 ## Evidence levels
 
