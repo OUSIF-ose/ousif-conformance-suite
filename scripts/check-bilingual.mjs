@@ -8,7 +8,7 @@ const failures = [];
 const check = (condition, message) => { if (!condition) failures.push(message); };
 const zh = read('README.md');
 const en = read('README.en.md');
-const shared = ['0.9.0-draft.0', 'v0.9.0-draft.0', 'ousif-protocol-spec', 'ousif-connector-core', 'OUSIF-API-001', 'OUSIF-API-005', 'OUSIF-NEG-001', 'OUSIF-NEG-002', 'OUSIF-NEG-007', 'OUSIF-NEG-020', 'cases/negative-smoke.json', '18', 'OPERATION_READY', 'PASS', 'FAIL', 'NOT_APPLICABLE', 'NOT_RUN', 'ERROR', '--target', '--api-key', '--fixture-tenant', '--report-dir', '--strict', 'reports/conformance-report.json', 'unsupported', 'invalid', 'DECLARED', 'SIMULATED', 'VENDOR_ACCEPTED', 'DEVICE_VERIFIED', 'INTEROPERABLE', 'PICS', 'PIXIT', 'OUSIF-CERT', 'npm test'];
+const shared = ['0.9.0', 'v0.9.0', 'ousif-protocol-spec', 'ousif-connector-core', 'OUSIF-API-001', 'OUSIF-API-005', 'OUSIF-NEG-001', 'OUSIF-NEG-002', 'OUSIF-NEG-007', 'OUSIF-NEG-020', 'cases/negative-smoke.json', '18', 'OPERATION_READY', 'PASS', 'FAIL', 'NOT_APPLICABLE', 'NOT_RUN', 'ERROR', '--target', '--api-key', '--fixture-tenant', '--report-dir', '--strict', 'reports/conformance-report.json', 'unsupported', 'invalid', 'DECLARED', 'SIMULATED', 'VENDOR_ACCEPTED', 'DEVICE_VERIFIED', 'INTEROPERABLE', 'PICS', 'PIXIT', 'OUSIF-CERT', 'npm test'];
 for (const token of shared) {
   check(zh.includes(token), `README.md: shared token missing: ${token}`);
   check(en.includes(token), `README.en.md: shared token missing: ${token}`);

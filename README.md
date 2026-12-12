@@ -4,7 +4,7 @@
 
 ## 当前范围
 
-本套件 `0.9.0-draft.0` 对应规范 `ousif-protocol-spec` 的 `v0.9.0-draft.0`，只通过北向 HTTP 接口测试运行中的实现，不读取、不导入任何实现的源码。
+本套件 `0.9.0` 对应规范 `ousif-protocol-spec` 的 `v0.9.0`，只通过北向 HTTP 接口测试运行中的实现，不读取、不导入任何实现的源码。
 
 - 5 条接口冒烟用例 `OUSIF-API-001`～`OUSIF-API-005`：健康检查、系统信息、未知接口的错误信封、适配器目录、注册模拟设备。
 - `cases/negative-smoke.json` 的 20 条负向用例 `OUSIF-NEG-001`～`OUSIF-NEG-020`。其中 18 条通过 HTTP 自动执行；`OUSIF-NEG-001`、`OUSIF-NEG-002` 是南向消息信封校验，北向接口不接收信封，结果记为 `NOT_APPLICABLE`，待南向传输配置文件确定后再测。DJI、配送和机器人适配器相关用例只在被测实现提供对应适配器时运行，否则记为 `NOT_RUN`。
@@ -36,7 +36,7 @@ node run-all.mjs --target http://127.0.0.1:8080
 
 ## 版本
 
-套件版本与它测试的规范版本一致，`package.json` 按 tag 固定依赖 `ousif-protocol-spec`；运行时如发现安装的规范版本与套件不符，会直接报错。规范发布新版本时，套件同步发布新版本。
+套件版本与它测试的规范版本一致，`package.json` 按 tag 固定依赖 `ousif-protocol-spec`；运行时如发现安装的规范版本与套件不符，会直接报错。规范发布新版本时，套件同步发布新版本。发布时由 Owner 在 Actions 页对 `main` 运行 `Release` 工作流：它先运行自测，再对参考实现跑全部用例，全部通过后才创建 tag 和 GitHub Release，并附上报告；各版本说明见 `releases/` 目录。
 
 ## 证据分级
 
