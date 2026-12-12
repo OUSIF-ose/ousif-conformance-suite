@@ -43,12 +43,15 @@ jobs:
       - name: Build and start the reference image
         run: |
           docker build -t ousif-reference reference
-          docker run -d --name ousif-reference -p 18080:8080 ousif-reference
+          # A throwaway API key, so that OUSIF-API-006 and 007 can check that the key is enforced, and a rate
+          # limit high enough for the few hundred requests of one run.
+          docker run -d --name ousif-reference -p 18080:8080 \
+            -e OUSIF_API_KEY=conformance-ci-key -e OUSIF_RATE_LIMIT=6000 ousif-reference
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:18080/healthz && exit 0; sleep 1; done
           docker logs ousif-reference
           exit 1
       - name: Run every case against the reference implementation
-        run: node run-all.mjs --target http://127.0.0.1:18080 --report-dir reports --strict
+        run: node run-all.mjs --target http://127.0.0.1:18080 --api-key conformance-ci-key --report-dir reports --strict
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v4
