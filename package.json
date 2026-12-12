@@ -1,8 +1,25 @@
 {
   "name": "@ousif/conformance-suite",
-  "version": "0.7.0-draft.2",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test test/*.test.js && node run-all.mjs && node scripts/check-bilingual.mjs", "check:bilingual": "node scripts/check-bilingual.mjs", "check:cr012": "node --test test/cr012-topic-migration.test.js" },
+  "description": "Black-box conformance tests for running OUSIF implementations",
+  "ousif": {
+    "specVersion": "0.9.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js && node scripts/check-bilingual.mjs",
+    "conformance": "node run-all.mjs",
+    "check:bilingual": "node scripts/check-bilingual.mjs"
+  },
+  "dependencies": {
+    "@ousif/protocol-spec": "github:OUSIF-ose/ousif-protocol-spec#v0.9.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "yaml": "^2.9.1"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "license": "Apache-2.0"
 }

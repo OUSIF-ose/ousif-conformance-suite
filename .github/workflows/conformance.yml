@@ -1,0 +1,59 @@
+name: Conformance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      reference_ref:
+        description: Ref of ousif-connector-core to build and test
+        required: false
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  self-test:
+    name: Suite self-tests and bilingual check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+
+  reference:
+    name: Run against the reference implementation
+    needs: self-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out the reference implementation
+        uses: actions/checkout@v4
+        with:
+          repository: OUSIF-ose/ousif-connector-core
+          ref: ${{ inputs.reference_ref || 'main' }}
+          path: reference
+      - name: Build and start the reference image
+        run: |
+          docker build -t ousif-reference reference
+          docker run -d --name ousif-reference -p 18080:8080 ousif-reference
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:18080/healthz && exit 0; sleep 1; done
+          docker logs ousif-reference
+          exit 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Run the conformance cases
+        run: node run-all.mjs --target http://127.0.0.1:18080 --report-dir reports
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: conformance-report
+          path: reports/
