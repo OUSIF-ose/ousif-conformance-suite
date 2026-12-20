@@ -6,12 +6,15 @@
 
 ## Current coverage
 
-Suite `0.9.0` corresponds to `v0.9.0` of the `ousif-protocol-spec` specification. It tests a running implementation only through the northbound HTTP API and never reads or imports an implementation's source code.
+Suite `0.9.1` corresponds to `v0.9.1` of the `ousif-protocol-spec` specification. It tests a running implementation only through the northbound HTTP API and never reads or imports an implementation's source code.
 
 - Five API smoke cases, `OUSIF-API-001` to `OUSIF-API-005`: health check, system information, the error envelope for an unknown API path, the adapter catalogue and registration of a simulated device.
+- Four shared request checks, `OUSIF-API-006` to `OUSIF-API-009`: every relevant operation in the specification receives requests that the shared request handling must reject — without an API key, with a wrong API key, with an invalid tenant (which must return 400 `INVALID_TENANT`) and with malformed JSON (sent only to operations with a request body). `OUSIF-API-006` and `OUSIF-API-007` run only with `--api-key`; otherwise they are reported as `NOT_APPLICABLE`.
 - The 20 negative cases `OUSIF-NEG-001` to `OUSIF-NEG-020` from `cases/negative-smoke.json`. 18 of them run automatically over HTTP. `OUSIF-NEG-001` and `OUSIF-NEG-002` validate southbound message envelopes, which the northbound API does not accept, so they are reported as `NOT_APPLICABLE` until a southbound transport profile is specified. Cases for the DJI, delivery and robot adapters run only when the implementation provides that adapter; otherwise they are reported as `NOT_RUN`.
 
 Every request is judged against the specification: the status code must be one the specification declares for the operation, and the body must match the specification's schema. A 4xx status that the specification does not declare, but whose body matches the error schema, is recorded as a specification gap that calls for a revision of the specification; it does not fail the case. The classification of rejected vendor messages (`unsupported` or `invalid`) is observed in the audit records.
+
+The report states coverage: how many of the operations in the specification the functional cases (smoke and negative cases) and the shared request checks called. A shared request check shows only that the shared handling is correct, not what the operation itself does.
 
 ## Run
 
@@ -24,17 +27,19 @@ node run-all.mjs --target http://127.0.0.1:8080
 
 Run it only against simulation environments, never against production: the cases create a test tenant and register devices, acquire leases and dispatch tasks in it. Optional arguments:
 
-- `--api-key`: use when the implementation requires `X-API-Key`.
+- `--api-key`: use when the implementation requires `X-API-Key`; it also enables `OUSIF-API-006` and `OUSIF-API-007`.
 - `--fixture-tenant`: the fixture tenant, `demo` by default.
 - `--report-dir`: the report directory, `reports` by default.
 - `--only OUSIF-NEG-003,OUSIF-NEG-004`: run only the listed cases.
 - `--strict`: count `NOT_RUN` as a failure.
 
+One run sends about 300 requests. By default the reference implementation allows 120 write requests per minute, so raise the limit for test runs, for example with `OUSIF_RATE_LIMIT=6000`; when the implementation answers 429, the affected case is reported as `ERROR`.
+
 All test data is created in a test tenant that is new for each run, through interfaces the specification defines. Only `OUSIF-NEG-007` (a control action without a lease) needs the implementation to provide, in the fixture tenant, a simulated device that has reached `OPERATION_READY`; the reference implementation's `demo` tenant includes such devices.
 
-The report is written to `reports/conformance-report.json` and `reports/conformance-report.md`. It records the suite version, the specification version, the implementation version, the result of every case (`PASS`, `FAIL`, `NOT_APPLICABLE`, `NOT_RUN` or `ERROR`), the request evidence and the specification gaps. The exit code is non-zero when any case is `FAIL` or `ERROR`.
+The report is written to `reports/conformance-report.json` and `reports/conformance-report.md`. It records the suite version, the specification version, the implementation version, the result of every case (`PASS`, `FAIL`, `NOT_APPLICABLE`, `NOT_RUN` or `ERROR`), the request evidence, the coverage and the specification gaps. The exit code is non-zero when any case is `FAIL` or `ERROR`.
 
-`npm test` runs the suite's self-tests, which use a mock implementation to confirm that the judging logic tells conforming from non-conforming behavior, and checks this Chinese-English README pair. CI also builds the image of the reference implementation `ousif-connector-core`, runs every case against it and keeps the report.
+`npm test` runs the suite's self-tests, which use a mock implementation to confirm that the judging logic tells conforming from non-conforming behavior, and checks this Chinese-English README pair. CI also builds the image of the reference implementation `ousif-connector-core`, starts it with a throwaway API key, runs every case against it and keeps the report.
 
 ## Versions
 

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadSpec } from './lib/spec.mjs';
 import { STATUS, buildReport, createClient, newRunId, renderMarkdown, runCases } from './lib/runner.mjs';
-import { northboundCases } from './cases/northbound.mjs';
+import { allCases } from './cases/index.mjs';
 
 const usage = 'Usage: node run-all.mjs --target http://127.0.0.1:8080 [--api-key KEY] [--fixture-tenant demo] [--report-dir reports] [--only ID,ID] [--observe-ms 2000] [--strict]';
 const { values } = parseArgs({
@@ -27,9 +27,10 @@ if (spec.version !== pkg.ousif?.specVersion) {
 }
 
 const runId = newRunId();
+const apiKey = values['api-key'] || process.env.OUSIF_API_KEY || null;
 const env = {
-  request: createClient({ baseUrl: target, apiKey: values['api-key'] || process.env.OUSIF_API_KEY }),
-  spec, runId, testTenant: `conf-${runId}`, issuer: `conformance-${runId}`,
+  request: createClient({ baseUrl: target, apiKey }),
+  apiKey, spec, runId, testTenant: `conf-${runId}`, issuer: `conformance-${runId}`,
   fixtureTenant: values['fixture-tenant'] || process.env.OUSIF_FIXTURE_TENANT || 'demo',
   observeMs: Number(values['observe-ms'] || 2000), cache: {}, counter: 0, cleanups: [],
 };
@@ -43,7 +44,7 @@ try {
 }
 
 const only = values.only ? new Set(values.only.split(',').map((item) => item.trim()).filter(Boolean)) : null;
-const results = await runCases(northboundCases(), env, { only });
+const results = await runCases(allCases(), env, { only });
 const report = buildReport({ suite: { name: pkg.name, version: pkg.version }, spec, target, env, results, startedAt });
 const dir = path.resolve(values['report-dir'] || 'reports');
 fs.mkdirSync(dir, { recursive: true });
@@ -54,6 +55,7 @@ const { summary } = report;
 console.log(`${pkg.name} ${pkg.version} against ${target} (${spec.name} ${spec.version})`);
 for (const item of results) console.log(`${item.status.padEnd(14)} ${item.id}  ${item.title}${item.reason ? ` — ${item.reason}` : ''}`);
 console.log(`PASS ${summary.PASS}, FAIL ${summary.FAIL}, NOT_APPLICABLE ${summary.NOT_APPLICABLE}, NOT_RUN ${summary.NOT_RUN}, ERROR ${summary.ERROR}; specification gaps ${summary.specification_gaps}`);
+console.log(`Coverage: functional cases ${report.coverage.functional.count}/${report.coverage.operations} operations; shared request checks ${report.coverage.shared.count}/${report.coverage.operations}`);
 console.log(`Report: ${path.join(dir, 'conformance-report.json')}`);
 const failed = summary[STATUS.FAIL] + summary[STATUS.ERROR] + (values.strict ? summary[STATUS.NOT_RUN] : 0);
 process.exit(failed ? 1 : 0);
