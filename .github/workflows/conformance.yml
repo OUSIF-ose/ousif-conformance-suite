@@ -19,7 +19,7 @@ jobs:
     name: Suite self-tests and bilingual check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -31,9 +31,9 @@ jobs:
     needs: self-test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check out the reference implementation
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: OUSIF-ose/ousif-connector-core
           ref: ${{ inputs.reference_ref || 'main' }}
