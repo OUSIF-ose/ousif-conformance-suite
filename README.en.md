@@ -6,7 +6,7 @@
 
 ## Current coverage
 
-Suite `0.9.1` corresponds to `v0.9.1` of the `ousif-protocol-spec` specification. It tests a running implementation only through the northbound HTTP API and never reads or imports an implementation's source code.
+Suite `0.10.0` corresponds to `v0.10.0` of the `ousif-protocol-spec` specification. It tests a running implementation only through the northbound HTTP API and never reads or imports an implementation's source code.
 
 - Five API smoke cases, `OUSIF-API-001` to `OUSIF-API-005`: health check, system information, the error envelope for an unknown API path, the adapter catalogue and registration of a simulated device.
 - Four shared request checks, `OUSIF-API-006` to `OUSIF-API-009`: every relevant operation in the specification receives requests that the shared request handling must reject — without an API key, with a wrong API key, with an invalid tenant (which must return 400 `INVALID_TENANT`) and with malformed JSON (sent only to operations with a request body). `OUSIF-API-006` and `OUSIF-API-007` run only with `--api-key`; otherwise they are reported as `NOT_APPLICABLE`.
@@ -45,7 +45,7 @@ The report is written to `reports/conformance-report.json` and `reports/conforma
 
 ## Versions
 
-The suite version matches the specification version it tests, and `package.json` pins `ousif-protocol-spec` to that tag. If the installed specification version does not match the suite, the run stops with an error. When the specification releases a new version, the suite releases a matching version. To release, an Owner runs the `Release` workflow on `main` from the Actions tab: it runs the self-tests and every case against the reference implementation, and only if they all pass creates the tag and a GitHub Release with the report attached. Notes for each version are in the `releases/` directory.
+The suite version matches the specification version it tests, and `package.json` pins `ousif-protocol-spec` to that tag. If the installed specification version does not match the suite, the run stops with an error. When the specification releases a new version, the suite releases a matching version. To release, an Owner runs the `Release` workflow on `main` from the Actions tab: it runs the self-tests, every case against the reference implementation, and `OUSIF-NEG-021` to `023` against an instance that accepts physical devices, and only if they all pass creates the tag and a GitHub Release with the reports attached. Notes for each version are in the `releases/` directory.
 
 ## Evidence levels
 
