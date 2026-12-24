@@ -52,6 +52,14 @@ jobs:
           exit 1
       - name: Run every case against the reference implementation
         run: node run-all.mjs --target http://127.0.0.1:18080 --api-key conformance-ci-key --report-dir reports --strict
+      - name: Run the cases for physical test devices against a second instance
+        run: |
+          # This instance accepts physical test devices. None is connected: the cases check that every command is refused.
+          docker run -d --name ousif-live -p 18081:8080 \
+            -e OUSIF_ALLOW_LIVE=true -e OUSIF_API_KEY=conformance-ci-key -e OUSIF_RATE_LIMIT=6000 ousif-reference
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:18081/healthz && break; sleep 1; done
+          node run-all.mjs --target http://127.0.0.1:18081 --api-key conformance-ci-key --live-devices \
+            --only OUSIF-NEG-021,OUSIF-NEG-022,OUSIF-NEG-023 --strict --report-dir reports/physical-devices
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v7
@@ -85,10 +93,15 @@ jobs:
             echo "---"
             echo
             sed 's/^# /## /' reports/conformance-report.md
+            echo
+            echo "---"
+            echo
+            sed 's/^# .*/## Read-only boundary of physical devices/' reports/physical-devices/conformance-report.md
           } > release-notes.md
+          cp reports/physical-devices/conformance-report.json physical-devices-report.json
           gh release create "$TAG" --target "$GITHUB_SHA" $prerelease \
             --title "ousif-conformance-suite $TAG" --notes-file release-notes.md \
-            reports/conformance-report.json reports/conformance-report.md
+            reports/conformance-report.json reports/conformance-report.md physical-devices-report.json
       - name: Copy the new tag to the Gitee mirror
         # A tag created with the workflow token does not start other workflows, so start the
         # mirror explicitly. When an Owner pushed the tag, the mirror already ran for that push.

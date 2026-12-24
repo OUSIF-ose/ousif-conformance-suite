@@ -4,7 +4,7 @@
 
 ## 当前范围
 
-本套件 `0.9.1` 对应规范 `ousif-protocol-spec` 的 `v0.9.1`，只通过北向 HTTP 接口测试运行中的实现，不读取、不导入任何实现的源码。
+本套件 `0.10.0` 对应规范 `ousif-protocol-spec` 的 `v0.10.0`，只通过北向 HTTP 接口测试运行中的实现，不读取、不导入任何实现的源码。
 
 - 5 条接口冒烟用例 `OUSIF-API-001`～`OUSIF-API-005`：健康检查、系统信息、未知接口的错误信封、适配器目录、注册模拟设备。
 - 4 条共用请求检查 `OUSIF-API-006`～`OUSIF-API-009`：对规范中每个相关操作逐一发送共用请求处理必须拒绝的请求——不带 API 密钥、API 密钥错误、租户无效（须返回 400 `INVALID_TENANT`）、JSON 格式错误（只发给带请求体的操作）。`OUSIF-API-006`、`OUSIF-API-007` 只在使用 `--api-key` 运行时执行，否则记为 `NOT_APPLICABLE`。
@@ -43,7 +43,7 @@ node run-all.mjs --target http://127.0.0.1:8080
 
 ## 版本
 
-套件版本与它测试的规范版本一致，`package.json` 按 tag 固定依赖 `ousif-protocol-spec`；运行时如发现安装的规范版本与套件不符，会直接报错。规范发布新版本时，套件同步发布新版本。发布时由 Owner 在 Actions 页对 `main` 运行 `Release` 工作流：它先运行自测，再对参考实现跑全部用例，全部通过后才创建 tag 和 GitHub Release，并附上报告；各版本说明见 `releases/` 目录。
+套件版本与它测试的规范版本一致，`package.json` 按 tag 固定依赖 `ousif-protocol-spec`；运行时如发现安装的规范版本与套件不符，会直接报错。规范发布新版本时，套件同步发布新版本。发布时由 Owner 在 Actions 页对 `main` 运行 `Release` 工作流：它先运行自测，再对参考实现跑全部用例，并对一个接受真实设备的实例运行 `OUSIF-NEG-021`～`023`；全部通过后才创建 tag 和 GitHub Release，并附上报告；各版本说明见 `releases/` 目录。
 
 ## 证据分级
 
