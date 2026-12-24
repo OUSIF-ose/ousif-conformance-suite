@@ -18,5 +18,8 @@
   { "id": "OUSIF-NEG-017", "input": "delivery handoff without segment_id", "expected": "invalid" },
   { "id": "OUSIF-NEG-018", "input": "unknown ROS or AimDK fields", "expected": "invalid" },
   { "id": "OUSIF-NEG-019", "input": "vendor method invented by robot adapter", "expected": "must-not-happen" },
-  { "id": "OUSIF-NEG-020", "input": "UNKNOWN result automatically retried", "expected": "must-not-happen" }
+  { "id": "OUSIF-NEG-020", "input": "UNKNOWN result automatically retried", "expected": "must-not-happen" },
+  { "id": "OUSIF-NEG-021", "input": "command to a physical test device, software stop included", "expected": "LIVE_CONTROL_UNAVAILABLE" },
+  { "id": "OUSIF-NEG-022", "input": "control lease for a physical test device", "expected": "LIVE_CONTROL_UNAVAILABLE" },
+  { "id": "OUSIF-NEG-023", "input": "physical device registered again as simulated", "expected": "DEVICE_MODE_CONFLICT" }
 ]

@@ -54,6 +54,14 @@ jobs:
       - run: npm ci
       - name: Run the conformance cases
         run: node run-all.mjs --target http://127.0.0.1:18080 --api-key conformance-ci-key --report-dir reports
+      - name: Run the cases for physical test devices against a second instance
+        run: |
+          # This instance accepts physical test devices. No robot is connected: the cases check that commands are refused.
+          docker run -d --name ousif-live -p 18081:8080 \
+            -e OUSIF_ALLOW_LIVE=true -e OUSIF_API_KEY=conformance-ci-key -e OUSIF_RATE_LIMIT=6000 ousif-reference
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:18081/healthz && break; sleep 1; done
+          node run-all.mjs --target http://127.0.0.1:18081 --api-key conformance-ci-key --live-devices \
+            --only OUSIF-NEG-021,OUSIF-NEG-022,OUSIF-NEG-023 --strict --report-dir reports/physical-devices
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v7

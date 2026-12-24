@@ -9,6 +9,8 @@ const TERMINAL = ['SUCCEEDED', 'FAILED', 'CANCELLED', 'ABORTED', 'EXPIRED'];
 const LEASE_GUARDED = ['patrol.start', 'inspection.start', 'delivery.start', 'guide.start', 'scene.inspect'];
 const SOUTHBOUND = 'Envelope validation applies to southbound messages. The northbound HTTP API does not accept envelopes, so this case is tested once a southbound transport profile is specified.';
 
+const NO_LIVE = 'Needs --live-devices: a deployment that accepts physical test devices and has no robot connected.';
+
 const api = (tenant) => `/connector/v1/${tenant}`;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const next = (t, prefix) => `${prefix}-${t.env.runId}-${++t.env.counter}`;
@@ -41,6 +43,16 @@ async function registerDevice(t, adapterId) {
   });
   if (res.status !== 201) throw new Error(`setup: registering a simulated device failed (HTTP ${res.status} ${res.json?.error?.code ?? ''})`);
   return deviceId;
+}
+
+// A physical test device exists only as a registration here: no robot is connected and nothing is reported for it.
+async function registerPhysical(t) {
+  if (!t.env.liveDevices) t.notApplicable(NO_LIVE);
+  const deviceId = next(t, 'conf-physical');
+  const body = { device_id: deviceId, name: `Conformance ${deviceId}`, profile_id: 'conformance-probe', adapter_id: (await queryAdapter(t)).id, simulation: false };
+  const res = await t.call('registerDevice', 'POST', `${api(t.env.testTenant)}/devices`, { body });
+  if (res.status !== 201) throw new Error(`setup: registering a physical test device failed (HTTP ${res.status} ${res.json?.error?.code ?? ''})`);
+  return body;
 }
 
 async function dispatchQuery(t, deviceId, extra = {}) {
@@ -143,6 +155,7 @@ export function northboundCases() {
       t.expectError(res, 404, 'DEVICE_NOT_FOUND');
     }),
     negative('OUSIF-NEG-005', async (t) => {
+      if (t.env.liveDevices) t.notApplicable('--live-devices says that this deployment accepts physical test devices.');
       const adapter = await queryAdapter(t);
       const res = await t.call('registerDevice', 'POST', `${api(t.env.testTenant)}/devices`, {
         body: { device_id: next(t, 'conf-live'), name: 'Conformance live probe', profile_id: 'conformance-probe', adapter_id: adapter.id, simulation: false },
@@ -286,6 +299,30 @@ export function northboundCases() {
       t.expect(same.length === 1, `one task exists for the transaction after ${t.env.observeMs} ms (found ${same.length})`);
       const accepted = await auditFor(t, (item) => item.transaction_id === transactionId && item.event_type === 'COMMAND_ACCEPTED');
       t.expect(accepted.length <= 1, `the command was not dispatched again (accepted ${accepted.length} times)`);
+    }),
+    negative('OUSIF-NEG-021', async (t) => {
+      const device = await registerPhysical(t);
+      const tasks = `${api(t.env.testTenant)}/tasks`;
+      const sent = [];
+      for (const action of ['safety.stop', 'status.query']) {
+        const transactionId = next(t, 'conf-tx');
+        sent.push(transactionId);
+        const res = await t.call('dispatchTask', 'POST', tasks, { body: { device_id: device.device_id, action, transaction_id: transactionId, issuer: t.env.issuer } });
+        t.expectError(res, 409, 'LIVE_CONTROL_UNAVAILABLE');
+      }
+      const listed = await t.call('listTasks', 'GET', tasks);
+      const found = (Array.isArray(listed.json?.data) ? listed.json.data : []).filter((item) => sent.includes(item.transaction_id));
+      t.expect(found.length === 0, `no task exists for the refused commands (found ${found.length})`);
+    }),
+    negative('OUSIF-NEG-022', async (t) => {
+      const device = await registerPhysical(t);
+      const res = await t.call('acquireLease', 'POST', `${api(t.env.testTenant)}/leases`, { body: { device_id: device.device_id, owner: t.env.issuer, ttl_seconds: 5 } });
+      t.expectError(res, 409, 'LIVE_CONTROL_UNAVAILABLE');
+    }),
+    negative('OUSIF-NEG-023', async (t) => {
+      const device = await registerPhysical(t);
+      const res = await t.call('registerDevice', 'POST', `${api(t.env.testTenant)}/devices`, { body: { ...device, simulation: true } });
+      t.expectError(res, 409, 'DEVICE_MODE_CONFLICT');
     }),
   ];
 }

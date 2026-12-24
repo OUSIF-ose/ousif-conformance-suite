@@ -10,7 +10,8 @@ Suite `0.9.1` corresponds to `v0.9.1` of the `ousif-protocol-spec` specification
 
 - Five API smoke cases, `OUSIF-API-001` to `OUSIF-API-005`: health check, system information, the error envelope for an unknown API path, the adapter catalogue and registration of a simulated device.
 - Four shared request checks, `OUSIF-API-006` to `OUSIF-API-009`: every relevant operation in the specification receives requests that the shared request handling must reject — without an API key, with a wrong API key, with an invalid tenant (which must return 400 `INVALID_TENANT`) and with malformed JSON (sent only to operations with a request body). `OUSIF-API-006` and `OUSIF-API-007` run only with `--api-key`; otherwise they are reported as `NOT_APPLICABLE`.
-- The 20 negative cases `OUSIF-NEG-001` to `OUSIF-NEG-020` from `cases/negative-smoke.json`. 18 of them run automatically over HTTP. `OUSIF-NEG-001` and `OUSIF-NEG-002` validate southbound message envelopes, which the northbound API does not accept, so they are reported as `NOT_APPLICABLE` until a southbound transport profile is specified. Cases for the DJI, delivery and robot adapters run only when the implementation provides that adapter; otherwise they are reported as `NOT_RUN`.
+- The 23 negative cases `OUSIF-NEG-001` to `OUSIF-NEG-023` from `cases/negative-smoke.json`. 21 of them run automatically over HTTP. `OUSIF-NEG-001` and `OUSIF-NEG-002` validate southbound message envelopes, which the northbound API does not accept, so they are reported as `NOT_APPLICABLE` until a southbound transport profile is specified. Cases for the DJI, delivery and robot adapters run only when the implementation provides that adapter; otherwise they are reported as `NOT_RUN`.
+- `OUSIF-NEG-021` to `OUSIF-NEG-023` check the read-only boundary of physical devices: commands to a physical device, the software stop included, and lease requests must be refused, and a physical device cannot be registered again as simulated. They run only with `--live-devices`; otherwise they are reported as `NOT_APPLICABLE`.
 
 Every request is judged against the specification: the status code must be one the specification declares for the operation, and the body must match the specification's schema. A 4xx status that the specification does not declare, but whose body matches the error schema, is recorded as a specification gap that calls for a revision of the specification; it does not fail the case. The classification of rejected vendor messages (`unsupported` or `invalid`) is observed in the audit records.
 
@@ -31,6 +32,7 @@ Run it only against simulation environments, never against production: the cases
 - `--fixture-tenant`: the fixture tenant, `demo` by default.
 - `--report-dir`: the report directory, `reports` by default.
 - `--only OUSIF-NEG-003,OUSIF-NEG-004`: run only the listed cases.
+- `--live-devices`: use when the implementation accepts physical test devices; it runs `OUSIF-NEG-021` to `023` and skips `OUSIF-NEG-005`. **Only for an instance with no robot connected**: the cases register a physical device that does not exist and send it a stop command, to check that the implementation refuses it.
 - `--strict`: count `NOT_RUN` as a failure.
 
 One run sends about 300 requests. By default the reference implementation allows 120 write requests per minute, so raise the limit for test runs, for example with `OUSIF_RATE_LIMIT=6000`; when the implementation answers 429, the affected case is reported as `ERROR`.
@@ -39,7 +41,7 @@ All test data is created in a test tenant that is new for each run, through inte
 
 The report is written to `reports/conformance-report.json` and `reports/conformance-report.md`. It records the suite version, the specification version, the implementation version, the result of every case (`PASS`, `FAIL`, `NOT_APPLICABLE`, `NOT_RUN` or `ERROR`), the request evidence, the coverage and the specification gaps. The exit code is non-zero when any case is `FAIL` or `ERROR`.
 
-`npm test` runs the suite's self-tests, which use a mock implementation to confirm that the judging logic tells conforming from non-conforming behavior, and checks this Chinese-English README pair. CI also builds the image of the reference implementation `ousif-connector-core`, starts it with a throwaway API key, runs every case against it and keeps the report.
+`npm test` runs the suite's self-tests, which use a mock implementation to confirm that the judging logic tells conforming from non-conforming behavior, and checks this Chinese-English README pair. CI also builds the image of the reference implementation `ousif-connector-core`, starts it with a throwaway API key and runs every case against it; then it starts a second instance that accepts physical devices, runs `OUSIF-NEG-021` to `023`, and keeps both reports.
 
 ## Versions
 

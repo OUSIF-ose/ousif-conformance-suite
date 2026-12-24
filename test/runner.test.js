@@ -11,7 +11,10 @@ const spec = loadSpec();
 const KEY = 'mock-key';
 
 // conforming: checks the API key (when one is configured), the tenant and the JSON body before routing.
-function mockImplementation({ conforming, apiKey = null }) {
+// live: accepts physical test devices. A non-conforming one answers their commands like those of a simulated device.
+function mockImplementation({ conforming, apiKey = null, live = false }) {
+  const physical = new Set();
+  const tasks = [];
   const send = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
   const fail = (res, status, code) => send(res, status, { error: { code, message: code }, request_id: 'mock' });
   return http.createServer(async (req, res) => {
@@ -29,6 +32,13 @@ function mockImplementation({ conforming, apiKey = null }) {
     }
     if (resource === 'system' && req.method === 'GET') return send(res, 200, { data: { workspace: tenant }, request_id: 'mock' });
     if (resource === 'adapters' && req.method === 'GET') return send(res, 200, { data: [{ id: 'mock-adapter', actions: ['status.query'] }], request_id: 'mock' });
+    if (resource === 'devices' && req.method === 'POST' && conforming && body.simulation === false && !live) return fail(res, 403, 'LIVE_DEVICE_DISABLED');
+    if (resource === 'devices' && req.method === 'POST' && conforming && body.simulation && physical.has(body.device_id)) return fail(res, 409, 'DEVICE_MODE_CONFLICT');
+    if (resource === 'devices' && body.simulation === false) physical.add(body.device_id);
+    if (conforming && physical.has(body.device_id) && req.method === 'POST' && ['tasks', 'leases'].includes(resource)) return fail(res, 409, 'LIVE_CONTROL_UNAVAILABLE');
+    if (resource === 'leases' && req.method === 'POST') return send(res, 200, { data: { lease_id: 'mock-lease' }, request_id: 'mock' });
+    if (resource === 'tasks' && req.method === 'GET') return send(res, 200, { data: tasks, request_id: 'mock' });
+    if (resource === 'tasks' && req.method === 'POST' && !id) tasks.push({ transaction_id: body.transaction_id });
     if (resource === 'devices' && req.method === 'POST') return send(res, 201, { data: { device_id: body.device_id }, request_id: 'mock' });
     if (resource === 'tasks' && req.method === 'POST' && !id) return send(res, 200, { data: { transaction_id: body.transaction_id, state: 'ACCEPTED' }, request_id: 'mock' });
     if (resource === 'tasks' && sub === 'results' && req.method === 'POST') {
@@ -39,14 +49,14 @@ function mockImplementation({ conforming, apiKey = null }) {
   });
 }
 
-const environment = (baseUrl, apiKey = null) => ({
+const environment = (baseUrl, apiKey = null, liveDevices = false) => ({
   request: createClient({ baseUrl, apiKey, timeoutMs: 5000 }), apiKey, spec, runId: 'selftest', testTenant: 'conf-selftest',
-  issuer: 'conformance-selftest', fixtureTenant: 'demo', observeMs: 10, cache: {}, counter: 0, cleanups: [],
+  issuer: 'conformance-selftest', fixtureTenant: 'demo', observeMs: 10, liveDevices, cache: {}, counter: 0, cleanups: [],
 });
 
-async function runAgainst(server, ids, { apiKey = null } = {}) {
+async function runAgainst(server, ids, { apiKey = null, liveDevices = false } = {}) {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const env = environment(`http://127.0.0.1:${server.address().port}`, apiKey);
+  const env = environment(`http://127.0.0.1:${server.address().port}`, apiKey, liveDevices);
   try {
     const list = await runCases(allCases(), env, { only: new Set(ids) });
     return { env, list, results: Object.fromEntries(list.map((item) => [item.id, item])) };
@@ -93,6 +103,21 @@ test('the API key checks do not apply without --api-key', async () => {
   assert.equal(results['OUSIF-API-007'].status, STATUS.NOT_APPLICABLE);
   assert.equal(results['OUSIF-API-008'].status, STATUS.PASS);
   assert.equal(results['OUSIF-API-009'].status, STATUS.PASS);
+});
+
+const PHYSICAL = ['OUSIF-NEG-021', 'OUSIF-NEG-022', 'OUSIF-NEG-023'];
+
+test('the physical-device cases pass only when commands to a physical device are refused', async () => {
+  const good = await runAgainst(mockImplementation({ conforming: true, live: true }), PHYSICAL, { liveDevices: true });
+  for (const id of PHYSICAL) assert.equal(good.results[id].status, STATUS.PASS, id);
+  const bad = await runAgainst(mockImplementation({ conforming: false, live: true }), PHYSICAL, { liveDevices: true });
+  for (const id of PHYSICAL) assert.equal(bad.results[id].status, STATUS.FAIL, id);
+});
+
+test('without --live-devices no physical device is used, and a simulation-only deployment must refuse one', async () => {
+  const { results } = await runAgainst(mockImplementation({ conforming: true }), ['OUSIF-NEG-005', ...PHYSICAL]);
+  assert.equal(results['OUSIF-NEG-005'].status, STATUS.PASS);
+  for (const id of PHYSICAL) assert.equal(results[id].status, STATUS.NOT_APPLICABLE, id);
 });
 
 test('a rate-limited run is an error, not a pass or a failure', async () => {
