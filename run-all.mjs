@@ -7,11 +7,11 @@ import { loadSpec } from './lib/spec.mjs';
 import { STATUS, buildReport, createClient, newRunId, renderMarkdown, runCases } from './lib/runner.mjs';
 import { allCases } from './cases/index.mjs';
 
-const usage = 'Usage: node run-all.mjs --target http://127.0.0.1:8080 [--api-key KEY] [--fixture-tenant demo] [--report-dir reports] [--only ID,ID] [--observe-ms 2000] [--strict]';
+const usage = 'Usage: node run-all.mjs --target http://127.0.0.1:8080 [--api-key KEY] [--fixture-tenant demo] [--report-dir reports] [--only ID,ID] [--observe-ms 2000] [--live-devices] [--strict]';
 const { values } = parseArgs({
   options: {
     target: { type: 'string' }, 'api-key': { type: 'string' }, 'fixture-tenant': { type: 'string' }, 'report-dir': { type: 'string' },
-    only: { type: 'string' }, 'observe-ms': { type: 'string' }, strict: { type: 'boolean' }, help: { type: 'boolean' },
+    only: { type: 'string' }, 'observe-ms': { type: 'string' }, 'live-devices': { type: 'boolean' }, strict: { type: 'boolean' }, help: { type: 'boolean' },
   },
 });
 const target = values.target || process.env.OUSIF_TARGET_URL;
@@ -32,7 +32,7 @@ const env = {
   request: createClient({ baseUrl: target, apiKey }),
   apiKey, spec, runId, testTenant: `conf-${runId}`, issuer: `conformance-${runId}`,
   fixtureTenant: values['fixture-tenant'] || process.env.OUSIF_FIXTURE_TENANT || 'demo',
-  observeMs: Number(values['observe-ms'] || 2000), cache: {}, counter: 0, cleanups: [],
+  observeMs: Number(values['observe-ms'] || 2000), liveDevices: values['live-devices'] === true, cache: {}, counter: 0, cleanups: [],
 };
 const startedAt = new Date().toISOString();
 try {

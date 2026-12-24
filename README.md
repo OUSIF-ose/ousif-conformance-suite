@@ -8,7 +8,8 @@
 
 - 5 条接口冒烟用例 `OUSIF-API-001`～`OUSIF-API-005`：健康检查、系统信息、未知接口的错误信封、适配器目录、注册模拟设备。
 - 4 条共用请求检查 `OUSIF-API-006`～`OUSIF-API-009`：对规范中每个相关操作逐一发送共用请求处理必须拒绝的请求——不带 API 密钥、API 密钥错误、租户无效（须返回 400 `INVALID_TENANT`）、JSON 格式错误（只发给带请求体的操作）。`OUSIF-API-006`、`OUSIF-API-007` 只在使用 `--api-key` 运行时执行，否则记为 `NOT_APPLICABLE`。
-- `cases/negative-smoke.json` 的 20 条负向用例 `OUSIF-NEG-001`～`OUSIF-NEG-020`。其中 18 条通过 HTTP 自动执行；`OUSIF-NEG-001`、`OUSIF-NEG-002` 是南向消息信封校验，北向接口不接收信封，结果记为 `NOT_APPLICABLE`，待南向传输配置文件确定后再测。DJI、配送和机器人适配器相关用例只在被测实现提供对应适配器时运行，否则记为 `NOT_RUN`。
+- `cases/negative-smoke.json` 的 23 条负向用例 `OUSIF-NEG-001`～`OUSIF-NEG-023`。其中 21 条通过 HTTP 自动执行；`OUSIF-NEG-001`、`OUSIF-NEG-002` 是南向消息信封校验，北向接口不接收信封，结果记为 `NOT_APPLICABLE`，待南向传输配置文件确定后再测。DJI、配送和机器人适配器相关用例只在被测实现提供对应适配器时运行，否则记为 `NOT_RUN`。
+- `OUSIF-NEG-021`～`OUSIF-NEG-023` 检查真实设备的只读边界：对真实设备下发的指令（包括软件停止）和租约申请必须被拒绝，真实设备不能重新登记成模拟设备。只在使用 `--live-devices` 运行时执行，否则记为 `NOT_APPLICABLE`。
 
 每个请求都按规范判定：状态码须是规范为该操作声明的状态码，响应体须符合规范的 Schema。规范没有声明、但响应体符合错误 Schema 的 4xx 状态码，记为“规范缺口”，提示修订规范，不判失败。厂商报文被拒绝的分类（`unsupported` 或 `invalid`）从审计记录中观察。
 
@@ -29,6 +30,7 @@ node run-all.mjs --target http://127.0.0.1:8080
 - `--fixture-tenant`：夹具租户，默认 `demo`。
 - `--report-dir`：报告目录，默认 `reports`。
 - `--only OUSIF-NEG-003,OUSIF-NEG-004`：只运行指定用例。
+- `--live-devices`：被测实现接受真实测试设备时使用，执行 `OUSIF-NEG-021`～`023`，跳过 `OUSIF-NEG-005`。**只对没有连接机器人的实例使用**：用例会登记一台不存在的“真实设备”，并向它下发停止指令，验证实现会拒绝。
 - `--strict`：把 `NOT_RUN` 也算作失败。
 
 一次运行约发出 300 个请求。参考实现默认把写请求限制在每分钟 120 次，测试时请调高，例如设置 `OUSIF_RATE_LIMIT=6000`；被测实现返回 429 时，相关用例记为 `ERROR`。
@@ -37,7 +39,7 @@ node run-all.mjs --target http://127.0.0.1:8080
 
 报告写入 `reports/conformance-report.json` 和 `reports/conformance-report.md`，记录套件版本、规范版本、被测实现版本、每条用例的结果（`PASS`、`FAIL`、`NOT_APPLICABLE`、`NOT_RUN`、`ERROR`）、请求证据、覆盖率和规范缺口。出现 `FAIL` 或 `ERROR` 时退出码非零。
 
-`npm test` 运行套件自测：用一个模拟实现确认判定逻辑能区分合规与不合规，并检查本中英文 README。CI 还会构建参考实现 `ousif-connector-core` 的镜像，以临时 API 密钥启动，对它运行全部用例，并保存报告。
+`npm test` 运行套件自测：用一个模拟实现确认判定逻辑能区分合规与不合规，并检查本中英文 README。CI 还会构建参考实现 `ousif-connector-core` 的镜像，以临时 API 密钥启动，对它运行全部用例；再启动一个接受真实设备的实例，运行 `OUSIF-NEG-021`～`023`，并保存两份报告。
 
 ## 版本
 
