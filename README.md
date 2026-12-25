@@ -1,5 +1,9 @@
 # OUSIF Conformance Suite
 
+[![Conformance](https://github.com/OUSIF-ose/ousif-conformance-suite/actions/workflows/conformance.yml/badge.svg?branch=main)](https://github.com/OUSIF-ose/ousif-conformance-suite/actions/workflows/conformance.yml)
+[![Release](https://img.shields.io/github/v/release/OUSIF-ose/ousif-conformance-suite?label=release)](https://github.com/OUSIF-ose/ousif-conformance-suite/releases/latest)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 > 按规范版本对运行中的 OUSIF 实现做黑盒一致性测试。通过本套件不等于正式认证、厂商兼容或实机安全验收。
 
 ## 当前范围

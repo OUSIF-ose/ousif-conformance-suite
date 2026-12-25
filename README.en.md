@@ -1,5 +1,9 @@
 # OUSIF Conformance Suite
 
+[![Conformance](https://github.com/OUSIF-ose/ousif-conformance-suite/actions/workflows/conformance.yml/badge.svg?branch=main)](https://github.com/OUSIF-ose/ousif-conformance-suite/actions/workflows/conformance.yml)
+[![Release](https://img.shields.io/github/v/release/OUSIF-ose/ousif-conformance-suite?label=release)](https://github.com/OUSIF-ose/ousif-conformance-suite/releases/latest)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 > Black-box conformance tests that check a running OUSIF implementation against a specification version. Passing this suite does not constitute formal certification, vendor compatibility or live-device safety acceptance.
 >
 > This is the full English translation of [`README.md`](README.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.
